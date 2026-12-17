@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3b8f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Zápočet PŘ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Zápočet: Základy projektového řízení</title>
+<meta name="claude:search" content="Učební aplikace na zápočet ze Základů projektového řízení. Krátké lekce po kartičkách, ABCD testy s vysvětlením, příklady metody EVM (PV, AC, EV, SPI, CPI, EAC) řešené krok za krokem, generátor nových příkladů, kartičky pojmů a tahák se vzorci. Barevná, hravá stránka s body, ukazatelem pokroku a 15minutovým časovačem soustředění.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10141d);--ink:light-dark(#151a26,#eef1f7);--mut:light-dark(#5a6378,#a6afc2);--panel:light-dark(#f1f4fb,#1a2030);--line:light-dark(#d9dfeb,#2c3447);--band:light-dark(#1f3b8f,#16285e);--acc:#ff5a5f;--hl:light-dark(#ffe066,#c9a92a);--ok:light-dark(#1f9d55,#4ccf86);--bad:light-dark(#d6304a,#ff7a8c);--bac:#2f9e44;--pv:#0c8599;--ac:#e64980;--ev:#1c7ed6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 .4em}h2{font-size:clamp(26px,4vw,36px)}h3{font-size:21px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:10px 16px;background:var(--panel);color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#fff;font-weight:700}.ghost{background:transparent;border:2px solid var(--line)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.pv{color:var(--pv);font-weight:700}.ac{color:var(--ac);font-weight:700}.ev{color:var(--ev);font-weight:700}.bac{color:var(--bac);font-weight:700}
+mark{background:var(--hl);color:#151a26;padding:0 .2em;border-radius:4px}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 0 0}
+header h1{font-size:clamp(30px,5vw,48px);font-weight:800}
+.sub{opacity:.85;margin:0 0 14px;max-width:60ch}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+.meter{flex:1 1 260px;background:rgba(255,255,255,.15);border-radius:99px;height:22px;position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--hl);border-radius:99px;width:0;transition:width .5s}
+.meter b{position:absolute;inset:0;display:grid;place-items:center;font-size:13px;color:#151a26}
+.timer{background:#fff;color:#151a26;font-weight:700}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:0}
+nav button{flex:none;background:transparent;color:#fff;border-radius:12px 12px 0 0;white-space:nowrap;font-weight:500;opacity:.8}
+nav button[aria-current=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;z-index:9;display:none;max-width:90vw;text-align:center}
+</style>
+<header>
+<div class="wrap">
+<h1>Zápočet z projektového řízení</h1>
+<p class="sub">Krátké bloky, okamžitá zpětná vazba, žádné zdi textu. Dej si jeden blok, pak klidně pauzu.</p>
+<div class="top">
+<div class="meter" aria-label="Připravenost"><i id="mbar"></i><b id="mtxt">Připravenost 0 %</b></div>
+<button class="timer" id="tbtn">Soustředění 15 min</button>
+</div>
+<nav id="nav">
+<button data-t="home">Mapa</button><button data-t="learn">Lekce</button><button data-t="calc">Výpočty</button><button data-t="quiz">Test ABCD</button><button data-t="flash">Kartičky</button><button data-t="cheat">Tahák</button>
+</nav>
+</div>
+</header>
+<div class="toast" id="toast"></div>
+
+<style>
+main section{display:none;padding:26px 0 60px}main section.on{display:block}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin:18px 0}
+.stop{background:var(--panel);border-radius:18px;padding:18px;border:2px solid transparent;text-align:left;display:block;width:100%}
+.stop:hover{border-color:var(--acc)}
+.stop .n{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--band);color:#fff;font-weight:800;margin-bottom:8px}
+.stop.done .n{background:var(--ok)}
+.stop h3{margin:2px 0 4px}.stop p{margin:0;color:var(--mut);font-size:15px}
+.tip{border-left:6px solid var(--acc);background:var(--panel);padding:14px 18px;border-radius:0 14px 14px 0;margin:16px 0}
+.stats{display:flex;flex-wrap:wrap;gap:14px;margin:10px 0}
+.stat{background:var(--panel);border-radius:16px;padding:12px 18px}.stat b{font-size:30px;display:block;line-height:1}
+</style>
+<main class="wrap">
+<section id="home">
+<h2>Tvoje mise na zápočet</h2>
+<p>Postupuj po zastávkách odshora. Každá trvá 5–15 minut. Body sbíráš za správné odpovědi a dokončené lekce.</p>
+<div class="stats"><div class="stat"><b id="sxp">0</b>bodů</div><div class="stat"><b id="sles">0/8</b>lekcí hotovo</div><div class="stat"><b id="swr">0</b>otázek k opravě</div></div>
+<div class="map" id="map"></div>
+<div class="tip"><b>Jak na to s ADHD:</b> pusť si časovač na 15 minut, dělej jen jednu zastávku, pak 5 minut pauza (vstaň, napij se). Vždycky skonči otázkou, kterou umíš, ať odcházíš s dobrým pocitem. Klávesy 1–4 volí odpověď, Enter jde dál.</div>
+<div class="tip"><b>Jak vypadá ostrý test:</b> asi 21 otázek po blocích. Teorie (role, SWOT, SMART, fáze týmu, zakládací listina…) a na konci 4 výpočty EVM po 2 bodech. U každé otázky je možnost „neodpovídat“. Pokud se za špatnou odpověď strhávají body, je lepší netipovat naslepo. Ověř si to u vyučujícího.</div>
+</section>
+
+<style>
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
+.viewer{background:var(--panel);border-radius:22px;padding:clamp(18px,4vw,34px);margin-top:10px}
+.viewer .card{font-size:18px;min-height:200px}
+.viewer .card ul{padding-left:1.2em}.viewer .card li{margin:.3em 0}
+.dots{display:flex;gap:6px;margin:0 0 14px}.dots i{height:8px;flex:1;border-radius:9px;background:var(--line)}.dots i.on{background:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.box{background:var(--bg);border-radius:14px;padding:12px 16px;margin:10px 0;border:2px solid var(--line)}
+.big{font-size:22px;font-weight:700}
+</style>
+<section id="learn">
+<h2>Lekce po kartičkách</h2>
+<p>Každá lekce = pár kartiček a na konci jedna kontrolní otázka. Správně = lekce hotová (+20 bodů).</p>
+<div id="lview"></div>
+</section>
+
+<style>
+.ex-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.ex-tabs button[aria-pressed=true]{background:var(--band);color:#fff}
+.step{background:var(--bg);border-radius:14px;padding:14px 18px;margin:10px 0;border-left:6px solid var(--pv)}
+.step b.k{display:block;font-size:14px;color:var(--mut);margin-bottom:2px}
+.zad{background:var(--panel);border-radius:18px;padding:18px 20px}
+.gantt{display:grid;grid-template-columns:90px repeat(10,minmax(0,1fr));gap:3px;font-size:13px;margin:10px 0}
+.gantt span{background:var(--line);height:26px;border-radius:4px;display:grid;place-items:center}
+.gantt span.f{background:#c2188c;color:#fff}.gantt span.h{background:transparent}.gantt span.c{outline:3px solid var(--acc)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:14px 0}
+.fields label{font-size:14px;font-weight:700}
+.fields input{width:100%;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-top:4px}
+.fields input.ok{border-color:var(--ok)}.fields input.bad{border-color:var(--bad)}
+</style>
+<section id="calc">
+<h2>Výpočty EVM krok za krokem</h2>
+<p>Nejdřív vzorové příklady, přesně ty typy, co byly v testu. Než odkryješ další krok, zkus si ho spočítat sama. Pak trénuj na generátoru, ten vymýšlí pořád nové příklady.</p>
+<div class="ex-tabs" id="extabs"></div>
+<div id="exview"></div>
+<h2 style="margin-top:40px">Generátor příkladů</h2>
+<p>Spočítej všechno, co jde (stačí na 2 desetinná místa), a dej <b>Zkontrolovat</b>. Zelená = dobře, červená = zkus znovu.</p>
+<div class="zad" id="gtext"></div>
+<div class="fields" id="gfields"></div>
+<div class="row"><button class="pri" id="gchk">Zkontrolovat</button><button id="gsol">Ukázat řešení</button><button class="ghost" id="gnew">Nový příklad</button></div>
+<div id="gout"></div>
+</section>
+
+<style>
+.qhead{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--mut);font-size:15px;margin-bottom:10px}
+.chip{background:var(--hl);color:#151a26;border-radius:99px;padding:2px 12px;font-weight:700;font-size:14px}
+.q{font-size:clamp(19px,2.6vw,23px);font-weight:700;margin:6px 0 16px;line-height:1.35}
+.opts{display:grid;gap:10px}
+.opts button{text-align:left;background:var(--bg);border:2px solid var(--line);display:flex;gap:12px;align-items:flex-start;padding:12px 16px}
+.opts button b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--panel);display:grid;place-items:center;font-size:14px}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opts button.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.expl{margin-top:14px;padding:14px 18px;border-radius:14px;background:var(--bg);border-left:6px solid var(--ok)}
+.expl.no{border-left-color:var(--bad)}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0}
+.modes button{text-align:left;padding:16px;border-radius:16px}.modes button span{display:block;color:var(--mut);font-size:14px;font-weight:400}
+</style>
+<section id="quiz">
+<h2>Test ABCD</h2>
+<div id="qview"></div>
+</section>
+
+<style>
+.fc{perspective:1000px;margin:14px auto;max-width:620px}
+.fc button.face{width:100%;min-height:240px;border-radius:22px;background:var(--band);color:#fff;font-size:clamp(20px,3vw,26px);font-weight:700;padding:28px;display:grid;place-items:center;text-align:center}
+.fc button.face.back{background:var(--panel);color:var(--ink);font-size:18px;font-weight:400}
+</style>
+<section id="flash">
+<h2>Kartičky pojmů</h2>
+<p>Klikni na kartu, otočí se. Pak řekni poctivě: umím, nebo ještě ne (ta se vrátí na konec balíčku).</p>
+<div id="fview"></div>
+</section>
+
+<style>
+.cheat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.cheat > div{background:var(--panel);border-radius:18px;padding:18px 20px}
+.f{font-size:20px;font-weight:700;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left}
+ol.steps li{margin:.4em 0}
+</style>
+<section id="cheat">
+<h2>Tahák: všechno podstatné na jedné obrazovce</h2>
+<div class="cheat">
+<div>
+<h3>5 veličin EVM</h3>
+<p class="f"><span class="bac">BAC</span> = celkový plánovaný rozpočet (čld)</p>
+<p class="f"><span class="pv">PV</span> = BAC × dny do kontroly ÷ celková délka</p>
+<p class="f"><span class="ac">AC</span> = lidi × dny <small>(různý počet lidí → sečti den po dni)</small></p>
+<p class="f"><span class="ev">EV</span> = BAC − zbývá</p>
+<p>nebo <b>EV = BAC × zlomek</b>, <b>EV = BAC × % ÷ 100</b>; u příkopu <b>EV = vykopané metry ÷ metry na 1 čld</b></p>
+<p><span class="bac">BAC</span> a <span class="pv">PV</span> bereš z <b>plánu</b> (tabulka). <span class="ac">AC</span> a <span class="ev">EV</span> ze <b>skutečnosti</b> (hlášení, věta v uvozovkách).</p>
+</div>
+<div>
+<h3>Indexy a předpovědi</h3>
+<p class="f">SPI = <span class="ev">EV</span> ÷ <span class="pv">PV</span> <small>(čas)</small></p>
+<p class="f">CPI = <span class="ev">EV</span> ÷ <span class="ac">AC</span> <small>(náklady)</small></p>
+<p class="f">EAC = <span class="bac">BAC</span> ÷ CPI <small>(kolik to bude stát celkem)</small></p>
+<p class="f">EACt = plánovaná délka ÷ SPI <small>(jak dlouho to potrvá)</small></p>
+<p><mark>Trik: EV sedí v indexech vždycky nahoře.</mark> Předpověď = plán ÷ index.</p>
+<p>Bonus: SV = EV − PV, CV = EV − AC (záporné = špatně).</p>
+</div>
+<div>
+<h3>Vyhodnocení</h3>
+<table class="stack"><thead><tr><th>Výsledek</th><th>SPI (čas)</th><th>CPI (peníze)</th></tr></thead>
+<tbody><tr><td>&gt; 1</td><td>v předstihu</td><td>levnější</td></tr><tr><td>= 1</td><td>podle plánu</td><td>podle rozpočtu</td></tr><tr><td>&lt; 1</td><td>zpožděný</td><td>dražší</td></tr></tbody></table>
+<p>AC &gt; EV → dražší · AC &lt; EV → levnější<br>PV &gt; EV → zpožděný · PV &lt; EV → v předstihu<br>EAC &gt; BAC → dražší · EACt &gt; plán → potrvá déle</p>
+<p><mark>EV chceme co největší oproti AC a PV.</mark></p>
+</div>
+<div>
+<h3>Postup na každý příklad</h3>
+<ol class="steps">
+<li>Vypiš si z textu: celkové čld, délku, den kontroly, lidi, hlášení.</li>
+<li><b>Týdny převeď na dny: 1 týden = 7 dní</b> (2 týdny = 14).</li>
+<li>U Ganttu počítej dny <b>od začátku úkolu</b>, ne od začátku projektu.</li>
+<li>U příkopu: BAC = pracovníci × dny, pak metry na 1 čld = délka ÷ BAC.</li>
+<li>Spočítej PV, AC, EV, pak indexy a předpovědi.</li>
+<li>Teprve teď čti možnosti a vyškrtávej. Většinou sedí jen jedna.</li>
+</ol>
+</div>
+<div>
+<h3>Teorie: nejčastější otázky</h3>
+<ul>
+<li>Řídící výbor → <b>schvaluje významné změny</b></li>
+<li>Řízení změn → <b>průběžně během realizace</b></li>
+<li>Zakládací listina → hlavní výstup zahájení, obsahuje <b>cíl projektu</b> (+ finance, čas, zdroje)</li>
+<li>Záměr → <b>předprojektová fáze</b></li>
+<li>Výstup projektu → <b>produkt, služba nebo změna</b> vzniklá realizací</li>
+<li>Norming → <b>pravidla a lepší spolupráce</b></li>
+<li>Belbin → <b>týmy ze stejných typů nebývají úspěšné</b>, ideálně 7 ± 2 lidí</li>
+<li>SWOT → PM identifikuje <b>interní i externí</b> faktory</li>
+<li>Není SMART → cíl <b>bez čísla a bez termínu</b></li>
+</ul>
+</div>
+<div>
+<h3>Tým a fáze</h3>
+<p><b>Tuckman:</b> Forming (formování) → Storming (konflikty) → Norming (pravidla) → Performing (výkon) → Adjourning (rozpuštění)</p>
+<p><b>Belbin:</b> Myslitelé (inovátor, specialista, pozorovatel) · Hybatelé (formovač, realizátor, dotahovač) · Pečovatelé (stmelovač, hledač zdrojů, koordinátor)</p>
+<p><b>Cyklus:</b> předprojektová → projektová (zahájení, plánování, realizace a monitoring, ukončení) → poprojektová</p>
+<p><b>Trojimperativ:</b> CO – KDY – ZA KOLIK</p>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const fmt=n=>(Math.round(n*100)/100).toLocaleString('cs-CZ',{maximumFractionDigits:2});
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- uložený stav ---------- */
+let S={xp:0,done:{},wrong:[],seen:{}};
+try{const s=JSON.parse(localStorage.getItem('zpr1')||'null');if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem('zpr1',JSON.stringify(S))}catch(e){}stats()};
+const toast=t=>{const el=$('#toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2600)};
+const addXP=n=>{S.xp+=n;save()};
+
+/* ---------- LEKCE ---------- */
+const L=[
+{id:'projekt',t:'Co je projekt',min:6,cards:[
+`<h3>Projekt v jedné větě</h3><p>Projekt je <mark>jedinečná akce s jasným začátkem a koncem</mark>, která má vytvořit něco konkrétního (produkt, službu nebo změnu), a to s omezenými zdroji.</p><div class="box">Příklad z hodiny: <b>Revitalizace koupaliště Dobrák</b>: oprava bazénu, tobogán, sprchy, lehátka, šatny a záchody. Za 2 roky a 20 mil. Kč.</div>`,
+`<h3>6 projektových kritérií</h3><ul><li><b>Jedinečnost cíle</b>: projekt směřuje k vytvoření něčeho konkrétního</li><li><b>Časová ohraničenost</b>: má jasný začátek a konec</li><li><b>Omezené zdroje</b>: rozpočet, čas, kapacity</li><li><b>Organizační rámec</b>: vlastník, manažer</li><li><b>Nejistota a riziko</b></li><li><b>Komplexnost a složitost</b></li></ul><p>Na test: <mark>rutinní opakující se činnost bez konce NENÍ projekt.</mark></p>`,
+`<h3>Principy projektového řízení</h3><ul><li>Systémový přístup</li><li>Holistický přístup (celek)</li><li>Limitování faktorů: <b>čas, zdroje a finanční prostředky</b></li><li>Týmová práce</li><li>Strukturování</li><li>Využití počítačové podpory</li></ul>`,
+`<h3>Trojimperativ: CO, KDY, ZA KOLIK</h3><p><b>Výsledky (CO) – čas (KDY) – zdroje (ZA KOLIK)</b>. Představ si trojúhelník.</p><p><mark>Když se změní jedna veličina a druhá má zůstat stejná, musí se změnit třetí.</mark></p><div class="box">Tunelový komplex: plán 5 let a 16,8 mld. Kč. Ve skutečnosti 9 let a 34 mld. Kč, nebo by se musela snížit kvalita.</div>`,
+`<h3>Jak poznat projekt</h3><ul><li>Formální začátek a konec</li><li>Přidělené zdroje</li><li>Výstup = produkt</li><li>Rizika</li></ul><p><b>Výstup projektu</b> = <mark>produkt, služba nebo změna vzniklá realizací</mark>. Harmonogram ani SWOT výstupem nejsou, to jsou jen nástroje.</p>`],
+check:['V projektu chceme stihnout stejný termín, ale přidat tobogán navíc. Co se podle trojimperativu musí stát?',['Musí se změnit zdroje (víc peněz nebo lidí)','Nic, trojimperativ to dovolí','Projekt se musí ukončit','Musí se změnit SWOT analýza'],'Změnilo se CO a KDY má zůstat stejné, takže se musí změnit ZA KOLIK.']},
+{id:'cile',t:'Cíl a SMART',min:6,cards:[
+`<h3>Cíl projektu</h3><ul><li>Je to <mark>stav, do kterého se chceme realizací projektu dostat</mark></li><li>Je to výsledek realizace projektu</li><li>Zodpovídá za něj <b>projektový manažer a projektový tým</b></li></ul><p>Každý projekt vzniká proto, že interní nebo externí zainteresované strany chtějí něčeho dosáhnout.</p><p><mark>Záměr ≠ cíl.</mark> Záměr je myšlenka, proč projekt dělat. Cíl je konkrétní cílový stav.</p>`,
+`<h3>Pozor na neměřitelné cíle</h3><p>„Uspokojení zákazníka“ nebo „zlepšit kvalitu služeb“ zní hezky, ale nedá se ověřit, jestli jsme je splnili.</p><p><mark>Neměřitelné cíle představují velké riziko.</mark></p>`,
+`<h3>SMART</h3><ul><li><b>S – specifický</b>: přesný popis cíle. Co? Kde? Kdy?</li><li><b>M – měřitelný</b>: měřítko úspěšnosti. Jak moc?</li><li><b>A – akceptovaný (dosažitelný)</b>: na kolik jsem schopná cíle dosáhnout</li><li><b>R – realistický</b>: jak se cíl vztahuje k potřebám a hodnotám</li><li><b>T – termínovaný</b>: stanovený termín splnění</li></ul>`,
+`<h3>Trik na test „Který cíl NENÍ SMART?“</h3><p>Hledej možnost <mark>bez čísla a bez termínu</mark>.</p><div class="box">✔ Do konce roku 2026 získat 1000 nových klientů<br>✔ Zvýšit obrat o 10 % do 8 měsíců<br>✔ Do 12 měsíců snížit náklady o 5 %<br>✘ <b>Zlepšit kvalitu služeb</b>, protože nemá číslo ani termín</div>`,
+`<h3>Měřitelný cíl v praxi (př. 3 z hodiny)</h3><p>Stroj stojí 5 000 Kč, zisk z jedné krabičky je 30 Kč.</p><p class="big">5 000 ÷ 30 = 167 krabiček</p><p>Takže měřitelný cíl zní: „prodat aspoň 167 krabiček, aby se stroj zaplatil“.</p>`],
+check:['Který cíl NENÍ SMART?',['Zlepšit kvalitu služeb','Do konce roku 2026 získat 1000 nových klientů','Zvýšit obrat o 10 % do 8 měsíců','Do 12 měsíců snížit náklady o 5 %'],'Chybí mu číslo (měřitelnost) i termín.']},
+{id:'analyzy',t:'PEST a SWOT',min:5,cards:[
+`<h3>PEST: co se děje venku</h3><ul><li><b>P</b>: politické faktory</li><li><b>E</b>: ekonomické faktory</li><li><b>S</b>: sociální faktory</li><li><b>T</b>: technologické faktory</li></ul><p>Všechno jsou to <mark>vnější vlivy</mark>, které projekt neovlivní, jen na ně reaguje.</p>`,
+`<h3>SWOT: my a svět</h3><p><b>S</b>ilné stránky, <b>W</b> slabé stránky → <mark>uvnitř (interní)</mark>, to jsme MY.</p><p><b>O</b> příležitosti, <b>T</b> hrozby → <mark>venku (externí)</mark>, to je SVĚT.</p><p>Úkol projektového manažera při SWOT: <b>identifikovat interní i externí faktory</b>, ne jen slabé stránky nebo jen externí data.</p>`,
+`<h3>Pravidla SWOT</h3><ul><li>Vždy <b>v týmu</b></li><li><b>Formulace předmětu</b> analýzy</li><li>Na závěr uvést <b>datum</b>, kdy byla analýza provedena</li></ul>`,
+`<h3>Zkus si to: koupaliště</h3><div class="box">S: krásná poloha u lesa<br>W: starý bazén, který teče<br>O: dotace na volnočasovou infrastrukturu<br>T: deštivé léto, konkurence aquaparku</div><p>Poloha a bazén jsou NAŠE (uvnitř). Dotace a počasí přichází ZVENKU.</p>`],
+check:['Co je úkolem projektového manažera při SWOT analýze?',['Identifikovat interní i externí faktory','Zajistit pouze externí data','Určit délku projektu','Zaměřit se jen na slabé stránky'],'SWOT spojuje vnitřek (S, W) a okolí (O, T).']},
+{id:'cyklus',t:'Životní cyklus projektu',min:7,cards:[
+`<h3>3 velké fáze</h3><p class="big">předprojektová → projektová → poprojektová</p><p>Projektová fáze končí dosažením cíle projektu.</p>`,
+`<h3>Předprojektová fáze</h3><ul><li>vznik a <b>definice záměru</b></li><li>studie příležitosti</li><li>studie proveditelnosti</li></ul><p><mark>Definice záměru patří do předprojektové fáze.</mark> Když management chce „dodatečně definovat záměr“ až v realizaci, je to chyba.</p>`,
+`<h3>Projektová fáze má 4 kroky</h3><ol><li><b>Zahájení</b>: hrubé plánování, zakládací listina</li><li><b>Plánování</b>: časový plán, projektový plán (plán řízení projektu)</li><li><b>Realizace a monitoring</b>: tady se kontroluje přes EVM</li><li><b>Ukončení</b></li></ol>`,
+`<h3>Zakládací listina projektu</h3><p>Je to <mark>hlavní výstup zahajovací fáze</mark> řízení projektu.</p><p>Musí obsahovat <b>cíl projektu</b> a základní kritéria: <b>finance, čas, zdroje</b>.</p><p>Nepatří tam skutečně vytvořené výstupy (ty ještě nejsou), WBS (ta je až v plánování) ani studie proveditelnosti (ta je z předprojektové fáze).</p>`,
+`<h3>Poprojektová fáze</h3><p>Hodnotí se <b>přínosy</b> projektu a jeho udržitelnost. U dotačních projektů se sleduje, jestli výsledek opravdu slouží (např. koupaliště je otevřené).</p>`],
+check:['Ve fázi realizace se management rozhodne „dodatečně definovat záměr projektu“. Co platí?',['Definice záměru patří do předprojektové fáze','Je to správně','Záměr není nutné definovat','Záměr se definuje až v poprojektové fázi'],'Záměr je úplně na začátku, v předprojektové fázi.']},
+{id:'plan',t:'Plánování a změny',min:6,cards:[
+`<h3>Plán řízení projektu</h3><p>Je to <mark>dokument, který definuje, jak je projekt plánován a jak má být realizace organizována, vykonávána a kontrolována</mark>.</p><p>Odpovídá na otázky: <b>1. Proč? 2. Co? 3. Kdo? 4. Kdy?</b></p>`,
+`<h3>WBS: rozpad práce</h3><p>WBS (Work Breakdown Structure) je <mark>hierarchický rozpad cíle</mark> projektu: cíl → výstupy → pracovní balíky.</p><p>Chrání projekt před „přetékáním“ obsahu, kdy se pořád přidávají další věci.</p>`,
+`<h3>Harmonogram, Gantt, milník</h3><ul><li><b>Ganttův diagram</b> ukazuje úkoly jako pruhy v čase (takový byl v testu).</li><li><b>Milník</b> (1M, 2M) je důležitý kontrolní bod v čase, nemá délku trvání.</li><li><b>Člověkoden (čld)</b> je jednotka nákladu: práce 1 člověka za 1 den.</li></ul>`,
+`<h3>Řízení změn a řídící výbor</h3><p>Řízení změn se dělá <mark>průběžně během realizace</mark>, ne jen na konci nebo před začátkem.</p><p><b>Řídící výbor</b> <mark>schvaluje významné změny projektu</mark>. Tým každý den nevede (to dělá projektový manažer) a jednotlivé úkoly nemonitoruje.</p>`],
+check:['Jaká je hlavní role řídícího výboru?',['Schvalovat významné změny projektu','Tvořit dokumentaci','Monitorovat jednotlivé úkoly','Vést realizační tým'],'Řídící výbor rozhoduje o velkých věcech, provoz řídí projektový manažer.']},
+{id:'tym',t:'Tým, Tuckman, Belbin',min:7,cards:[
+`<h3>Lidé v projektu</h3><p><mark>Projekty jsou s lidmi a o lidech.</mark></p><p>Řízení lidských zdrojů: plánování lidí v projektu → získávání lidí do týmu → rozvoj týmu → řízení týmu.</p><p>Tým musí dosáhnout společného cíle, má silný pocit identity a to, kdo jakou roli právě hraje, je až sekundární.</p>`,
+`<h3>7 nutných charakteristik týmu</h3><ul><li>Společný cíl</li><li>Vzájemná odpovědnost</li><li>Společná akceschopnost</li><li>Konstruktivní konflikty</li><li>Vzájemná důvěra</li><li>Vzájemná otevřenost a informovanost</li><li>Společné sebeuvědomění</li></ul>`,
+`<h3>Vývoj týmu podle Tuckmana</h3><ol><li><b>Forming</b>: formování, lidé se poznávají</li><li><b>Storming</b>: konflikty</li><li><b>Norming</b>: <mark>vznik pravidel a lepší spolupráce</mark></li><li><b>Performing</b>: výkon</li><li><b>Adjourning</b>: rozpuštění, ukončení</li></ol><p>Pomůcka: <b>F-S-N-P-A</b>, „Fajn, Spor, Normy, Práce, Adié“.</p>`,
+`<h3>Týmové role podle Belbina</h3><p><mark>Týmy složené ze stejných typů nebývají úspěšné.</mark> Optimální velikost týmu je <b>7 ± 2</b>.</p><p>U každého rozlišujeme přirozené role, role, které je schopen hrát, a role, kterým je lepší se vyhnout.</p><div class="box">🧠 <b>Myslitelé</b>: inovátor, specialista, pozorovatel<br>💪 <b>Hybatelé</b>: formovač, realizátor, dotahovač<br>❤️ <b>Pečovatelé</b>: stmelovač, hledač zdrojů, koordinátor</div>`],
+check:['Vývojová fáze týmu „norming“ je charakteristická:',['Vznikem pravidel a lepší spoluprací','Prohlubováním konfliktů','Neexistencí odpovědnosti','Ukončováním projektu'],'Norming = normy, tedy pravidla. Konflikty jsou storming.']},
+{id:'evm',t:'EVM: teorie',min:8,cards:[
+`<h3>K čemu je EVM</h3><p>EVM (Earned Value Management, metoda vytvořené hodnoty) v jednom okamžiku kontroly porovná tři věci:</p><ul><li>co jsme <b>měli</b> udělat (plán)</li><li>kolik nás to <b>stálo</b> (skutečnost)</li><li>co je opravdu <b>hotové</b></li></ul><p>Všechno se počítá v <b>člověkodnech (čld)</b>.</p>`,
+`<h3>4 základní veličiny</h3><p><span class="bac">BAC</span>: celkový plánovaný rozpočet (všechny čld úkolu)</p><p><span class="pv">PV</span>, plánovaná hodnota: kolik práce jsme do kontroly <b>měli</b> udělat</p><p><span class="ac">AC</span>, skutečné náklady: kolik práce nás to <b>skutečně stálo</b></p><p><span class="ev">EV</span>, vytvořená hodnota: hodnota <b>dokončené</b> práce</p><p><mark>BAC a PV jsou z plánu (tabulka), AC a EV ze skutečnosti (hlášení).</mark></p>`,
+`<h3>Jak je spočítat</h3><p><span class="pv">PV</span> = BAC × dny do kontroly ÷ celková délka</p><p><span class="ac">AC</span> = pracovníci × skutečné dny. Když se počet lidí mění, <b>sečti den po dni</b>, např. 1 + 2 + 5 = 8.</p><p><span class="ev">EV</span> = BAC − zbývající práce, nebo BAC × zlomek hotovo, nebo BAC × % ÷ 100</p>`,
+`<h3>Indexy</h3><p class="big">SPI = <span class="ev">EV</span> ÷ <span class="pv">PV</span> (čas)</p><p class="big">CPI = <span class="ev">EV</span> ÷ <span class="ac">AC</span> (náklady)</p><p><mark>Trik: EV je šéf, v indexech sedí vždycky nahoře.</mark></p><p>Větší než 1 = dobře. Menší než 1 = špatně.</p>`,
+`<h3>Předpovědi</h3><p class="big">EAC = BAC ÷ CPI</p><p>Kolik bude úkol stát celkem. EAC &gt; BAC znamená dražší.</p><p class="big">EACt = plánovaná délka ÷ SPI</p><p>Jak dlouho bude trvat. Víc než plán znamená, že potrvá déle.</p><p><mark>Předpověď = plán ÷ index.</mark></p>`],
+check:['Jak se v metodě EVM počítá EAC (Estimate at Completion)?',['BAC / CPI','BAC × CPI','AC − EV','BAC / SPI'],'Celkový rozpočet vydělíš nákladovým indexem.']},
+{id:'dotace',t:'Schvalování dotačních projektů',min:5,cards:[
+`<h3>Cesta žádosti o dotaci (operační programy)</h3><ol><li><b>Formální hodnocení</b>: zejména posouzení základních věcných a administrativních požadavků na žádost</li><li><b>Věcné hodnocení</b>: hodnotitelé nebo <b>hodnotící komise</b></li><li><b>Výběr projektů</b>: výběrová komise</li><li><b>Ex ante kontrola</b> (na místě nebo administrativní ověření)</li></ol><p>Tohle jsem dohledal v metodikách hodnocení operačních programů, protože se na to ptala otázka 12 v testu.</p>`,
+`<h3>Kdo co dělá (otázka z testu)</h3><p>Cílem <b>hodnotící komise / nezávislých hodnotitelů</b> je <mark>vyhodnotit kvalitu projektů vzhledem k naplňování věcných cílů programu a u kolové výzvy umožnit i srovnání projektů podle kvality</mark>.</p><p>Výběrová komise pak <b>transparentně vybírá</b> projekty, které přispějí k věcným i finančním cílům programu.</p>`,
+`<h3>Kolová vs. průběžná výzva</h3><p><b>Kolová</b>: projekty spolu soutěží, seřadí se podle kvality.</p><p><b>Průběžná</b>: hodnotí se postupně, kdo splní podmínky, dostane podporu, dokud jsou peníze.</p>`],
+check:['Cílem jednání hodnotící komise (příp. nezávislých hodnotitelů) je:',['Vyhodnotit kvalitu projektů vzhledem k naplňování věcných cílů programu a u kolové výzvy umožnit srovnání projektů','Provést u každého projektu ex ante kontrolu','Posoudit jen základní administrativní požadavky','Proplatit výdaje projektu'],'Hodnotitelé dělají věcné hodnocení kvality.']}
+];
+
+/* ---------- OTÁZKY: [téma, otázka, [správně, špatně…], vysvětlení] ---------- */
+const Q=[
+['Projekt','Co NENÍ typickým znakem projektu?',['Opakující se rutinní činnost bez konce','Jedinečnost cíle','Časová ohraničenost','Omezené zdroje'],'Projekt má začátek a konec a je jedinečný. Rutina je provoz, ne projekt.'],
+['Projekt','Trojimperativ projektu tvoří:',['Výsledky (co) – čas (kdy) – zdroje (za kolik)','Cíl – tým – riziko','Plán – realizace – kontrola','Silné stránky – slabé stránky – hrozby'],'CO, KDY, ZA KOLIK.'],
+['Projekt','Pokud se v trojimperativu změní jedna veličina a druhá má zůstat stejná, pak:',['Musí se odpovídajícím způsobem změnit třetí veličina','Nic se nemění','Projekt se musí ukončit','Mění se pouze kvalita'],'Pravidlo trojimperativu z přednášky.'],
+['Projekt','Co je výstupem projektu?',['Produkt, služba nebo změna vzniklá realizací','Tvorba harmonogramu prostřednictvím definovaných činností','SWOT analýza','Studie proveditelnosti'],'Výstup je to, co projekt vytvoří. Harmonogram a SWOT jsou nástroje.'],
+['Projekt','Mezi limitující faktory projektového řízení patří:',['Čas, zdroje a finanční prostředky','Počasí, nálada a štěstí','Pouze rozpočet','Počet členů řídícího výboru'],'Limitování faktorů: čas, zdroje, finance.'],
+['Projekt','Který z bodů NENÍ principem projektového řízení?',['Improvizace bez plánu','Systémový přístup','Týmová práce','Strukturování'],'Principy: systémový, holistický přístup, limitování faktorů, týmová práce, strukturování, počítačová podpora.'],
+['Projekt','Které kritérium projektu popisuje „projekt má jasný začátek a konec“?',['Časová ohraničenost','Jedinečnost cíle','Organizační rámec','Komplexnost'],'Začátek a konec = čas.'],
+['Projekt','Organizační rámec projektu tvoří zejména:',['Vlastník a projektový manažer','Rozpočet a čas','SWOT a PEST','Milníky'],'Viz projektová kritéria.'],
+['Cíle','Který cíl NENÍ SMART?',['Zlepšit kvalitu služeb','Do konce roku 2026 získat 1000 nových klientů','Zvýšit obrat o 10 % do 8 měsíců','Do 12 měsíců snížit náklady o 5 %'],'Nemá číslo ani termín.'],
+['Cíle','Písmeno M v SMART znamená:',['Měřitelný','Motivující','Moderní','Manažerský'],'Jak moc? Měřítko úspěšnosti.'],
+['Cíle','Písmeno T v SMART znamená:',['Termínovaný','Týmový','Technický','Transparentní'],'Stanovení termínu splnění.'],
+['Cíle','Cíl projektu je definován jako:',['Stav, do kterého se chceme realizací projektu dostat','Seznam všech činností projektu','Rozpočet projektu','Harmonogram projektu'],'Definice z přednášky.'],
+['Cíle','Za cíl projektu je zodpovědný:',['Projektový manažer a projektový tým','Pouze dodavatel','Pouze zákazník','Hodnotící komise'],'PM + tým.'],
+['Cíle','Proč jsou neměřitelné cíle (např. „uspokojení zákazníka“) problém?',['Představují velké riziko, nelze ověřit jejich splnění','Jsou dražší','Nejdou zapsat do zakládací listiny','Musí je schválit ministerstvo'],'Co nejde změřit, nejde vyhodnotit.'],
+['Cíle','Platí, že záměr projektu je totéž co cíl projektu?',['Ne, záměr ≠ cíl','Ano, jsou to synonyma','Ano, ale jen u dotačních projektů','Ne, záměr vzniká až po skončení projektu'],'Záměr = myšlenka proč, cíl = konkrétní cílový stav.'],
+['Analýzy','PEST analýza zkoumá:',['Politické, ekonomické, sociální a technologické faktory','Silné a slabé stránky','Plán, etapy, strukturu a tým','Příležitosti a hrozby uvnitř firmy'],'P-E-S-T, všechno vnější vlivy.'],
+['Analýzy','Silné a slabé stránky ve SWOT jsou faktory:',['Vnitřní (interní)','Vnější (externí)','Jen finanční','Jen technologické'],'S a W jsme my, O a T je okolí.'],
+['Analýzy','Příležitosti a hrozby ve SWOT jsou faktory:',['Vnější (externí)','Vnitřní (interní)','Personální','Jen politické'],'O a T přicházejí zvenku.'],
+['Analýzy','Co je úkolem projektového manažera při SWOT analýze?',['Identifikovat interní i externí faktory','Zajistit pouze externí data','Určit délku projektu','Zaměřit se jen na slabé stránky'],'Otázka 4 z testu.'],
+['Analýzy','Které pravidlo platí pro SWOT analýzu?',['Dělá se v týmu a na závěr se uvede datum provedení','Dělá ji vždy jen jeden člověk','Nesmí obsahovat hrozby','Dělá se až po ukončení projektu'],'Pravidla: v týmu, formulace předmětu, datum.'],
+['Cyklus','Správné pořadí fází životního cyklu projektu:',['Předprojektová → projektová → poprojektová','Projektová → předprojektová → poprojektová','Plánování → zahájení → ukončení','Poprojektová → projektová → předprojektová'],'Před, během, po.'],
+['Cyklus','Scénář: projekt výstavby učeben. Ve fázi realizace management rozhodne „dodatečně definovat záměr projektu“. Vyberte správné tvrzení.',['Definice záměru patří do předprojektové fáze','Je to správné','Záměr není nutné definovat','Záměr se definuje až v poprojektové fázi'],'Otázka 15 z testu. Záměr je na začátku.'],
+['Cyklus','Co patří do předprojektové fáze?',['Studie příležitosti a studie proveditelnosti','Realizace a monitoring','Hodnocení přínosů','Ukončení projektu'],'Studie jsou ještě před startem projektu.'],
+['Cyklus','Hlavním výstupem zahajovací fáze řízení projektu je:',['Zakládací listina projektu','Závěrečná zpráva','Studie proveditelnosti','Ganttův diagram'],'Zahájení → zakládací listina.'],
+['Cyklus','Kterou z uvedených položek musí mimo jiné obsahovat zakládací listina projektu?',['Cíl projektu','Skutečně vytvořené výstupy','Hierarchický rozpad cíle (WBS)','Studii proveditelnosti'],'Otázka 3 z testu.'],
+['Cyklus','Projektová fáze se skládá z kroků:',['Zahájení – plánování – realizace a monitoring – ukončení','Záměr – studie – přínosy','Forming – storming – norming','Analýza – syntéza – dedukce'],'4 kroky projektové fáze.'],
+['Cyklus','Základní kritéria projektu v zakládací listině jsou:',['Finance, čas, zdroje','SWOT, PEST, SMART','Jen termín dokončení','Belbinovy role'],'Z poznámek: finance, čas, zdroje.'],
+['Plánování','Plán řízení projektu je:',['Dokument definující, jak je projekt plánován a jak má být realizace organizována, vykonávána a kontrolována','Seznam členů týmu','Rozpočet v Excelu','Závěrečné hodnocení přínosů'],'Definice z přednášky.'],
+['Plánování','Plán projektu odpovídá na otázky:',['Proč, co, kdo, kdy','Jen kolik to stojí','Kdo je vinen','Kde a s kým'],'Proč – co – kdo – kdy.'],
+['Plánování','Kdy se má provádět řízení změn?',['Průběžně během realizace','Pouze při ukončování projektu','Při plánování projektu','Jen před zahájením projektu'],'Otázka 2 z testu. Změny přicházejí během realizace.'],
+['Plánování','Jaká je hlavní role řídícího výboru?',['Schvalovat významné změny projektu','Tvořit dokumentaci','Monitorovat jednotlivé úkoly','Vést realizační tým'],'Otázka 11 z testu.'],
+['Plánování','WBS je:',['Hierarchický rozpad cíle projektu na menší části (pracovní balíky)','Typ rozpočtu','Analýza rizik','Fáze týmu'],'Work Breakdown Structure.'],
+['Plánování','Milník v harmonogramu je:',['Významný kontrolní bod v čase (bez délky trvání)','Nejdražší úkol','Člen týmu, který dotahuje práci','Jednotka nákladu'],'1M, 2M na časové ose.'],
+['Plánování','Člověkoden (čld) je:',['Jednotka nákladu, práce jednoho člověka za jeden den','Den volna','Počet lidí v týmu','Délka projektu ve dnech'],'čld = člověkoden.'],
+['Tým','Proč je důležité mít v týmu různé role?',['Týmy složené ze stejných typů nebývají úspěšné','Každý člen týmu musí zastávat tři role','Aby bylo možné týmy snadno nahradit','Je to legislativní požadavek'],'Otázka 1 z testu. Belbin.'],
+['Tým','Vývojová fáze projektového týmu „norming“ je charakteristická:',['Vznikem pravidel a lepší spoluprací','Prohlubováním konfliktů','Neexistencí odpovědnosti','Ukončováním projektu'],'Otázka 5 z testu.'],
+['Tým','Fáze „storming“ je charakteristická:',['Konflikty','Vznikem pravidel','Vysokým výkonem','Rozpuštěním týmu'],'Storm = bouře, konflikty.'],
+['Tým','Správné pořadí fází vývoje týmu (Tuckman):',['Forming – storming – norming – performing – adjourning','Norming – forming – storming – performing – adjourning','Forming – norming – storming – adjourning – performing','Performing – forming – norming – storming – adjourning'],'F-S-N-P-A.'],
+['Tým','Fáze „performing“ znamená:',['Výkon','Formování','Konflikty','Ukončení'],'Perform = podávat výkon.'],
+['Tým','Fáze „adjourning“ znamená:',['Rozpuštění, ukončení týmu','Vznik pravidel','Konflikty','Seznamování'],'Poslední fáze.'],
+['Tým','Optimální složení týmu podle přednášky je:',['7 ± 2 členů','2 ± 1 člen','15–20 členů','Na velikosti nezáleží'],'7 ± 2.'],
+['Tým','Do skupiny „myslitelé“ (Belbin) patří:',['Inovátor, specialista, pozorovatel','Formovač, realizátor, dotahovač','Stmelovač, hledač zdrojů, koordinátor','Manažer, sponzor, vlastník'],'Myslitelé = hlava.'],
+['Tým','Do skupiny „hybatelé“ (Belbin) patří:',['Formovač, realizátor, dotahovač','Inovátor, specialista, pozorovatel','Stmelovač, hledač zdrojů, koordinátor','Analytik, kontrolor, auditor'],'Hybatelé = ruce, dělají práci.'],
+['Tým','Do skupiny „pečovatelé“ (Belbin) patří:',['Stmelovač, hledač zdrojů, koordinátor','Formovač, realizátor, dotahovač','Inovátor, specialista, pozorovatel','Sponzor, řídící výbor, PM'],'Pečovatelé = srdce, vztahy.'],
+['Tým','Co NENÍ nutnou charakteristikou týmu?',['Každý pracuje na svém vlastním cíli','Společný cíl','Vzájemná důvěra','Konstruktivní konflikty'],'Tým má společný cíl.'],
+['Tým','Řízení lidských zdrojů v projektu zahrnuje:',['Plánování lidí, získávání lidí do týmu, rozvoj a řízení týmu','Jen výplaty','Jen nábor','Jen hodnocení po skončení projektu'],'4 části z poznámek.'],
+['EVM','Ukazatel „CPI“ při použití metody EVM vyjadřuje:',['Měřítko nákladové efektivity projektu','Součet všech plánovaných nákladů na vytvoření produktů','Měřítko časové efektivity projektu','Odhad nákladů na dokončení zbývajících produktů'],'Otázka 16 z testu. C = cost = náklady.'],
+['EVM','Jak se v metodě EVM počítá EAC (Estimate at Completion)?',['BAC / CPI','BAC × CPI','AC − EV','BAC / SPI'],'Otázka 6 z testu.'],
+['EVM','SPI se počítá jako:',['EV / PV','PV / EV','EV / AC','BAC / CPI'],'EV nahoře, PV dole.'],
+['EVM','CPI se počítá jako:',['EV / AC','AC / EV','EV / PV','PV / AC'],'EV nahoře, AC dole.'],
+['EVM','EACt (předpověď doby trvání) se počítá jako:',['Plánovaná délka / SPI','Plánovaná délka × SPI','BAC / CPI','EV − PV'],'Předpověď = plán ÷ index.'],
+['EVM','PV (plánovaná hodnota) vyjadřuje:',['Kolik práce jsme do kontroly měli udělat','Kolik nás práce skutečně stála','Hodnotu dokončené práce','Celkový rozpočet'],'P jako plán.'],
+['EVM','EV (vytvořená hodnota) vyjadřuje:',['Hodnotu skutečně dokončené práce','Kolik práce jsme měli udělat','Kolik nás práce stála','Odhad nákladů při dokončení'],'Co je opravdu hotové.'],
+['EVM','AC (skutečné náklady) vyjadřuje:',['Kolik nás práce skutečně stála','Kolik práce jsme měli udělat','Hodnotu hotové práce','Plánovanou délku'],'Lidi × dny.'],
+['EVM','SPI = 0,8. Co to znamená?',['Projekt je zpožděný','Projekt je v předstihu','Projekt je levnější','Projekt je přesně podle plánu'],'SPI < 1 = zpoždění.'],
+['EVM','CPI = 1,25. Co to znamená?',['Projekt je levnější, než bylo plánováno','Projekt je dražší','Projekt je zpožděný','Nelze nic říct'],'CPI > 1 = levnější.'],
+['EVM','Platí AC > EV. Projekt je:',['Dražší','Levnější','Podle rozpočtu','V předstihu'],'Stálo nás to víc, než je hodnota hotové práce.'],
+['EVM','Platí PV > EV. Projekt je:',['Zpožděný','V předstihu','Levnější','Podle plánu'],'Hotovo je méně, než mělo být.'],
+['EVM','EAC > BAC znamená, že projekt bude:',['Pravděpodobně dražší','Pravděpodobně levnější','Kratší','Přesně podle rozpočtu'],'Předpověď nákladů přesahuje rozpočet.'],
+['EVM','EACt < plánovaná délka znamená, že projekt:',['Skončí dříve','Potrvá déle','Bude dražší','Bude levnější'],'Předpověď času je kratší než plán.'],
+['EVM','Které veličiny bereme z plánu (většinou z tabulky)?',['BAC a PV','AC a EV','EV a CPI','AC a SPI'],'Ze skutečnosti (hlášení) jsou AC a EV.'],
+['EVM','Kterou hodnotu chceme mít co největší oproti AC a PV?',['EV','BAC','EAC','EACt'],'Hodně hotové práce, málo nákladů a zpoždění.'],
+['Výpočty','Aktivita „A“ je naplánována na 2 týdny s celkovou pracností 56 čld (lineární nárůst). Kontrola po 5 dnech realizace. Hlášení: „Na úkolu pracujeme tři až doteď. Do konce potřebujeme už jen asi 15 čld.“ Správné tvrzení:',['EV = 41 čld','PV = 15 čld','EAC = 30 čld','SPI = 1,33'],'EV = 56 − 15 = 41. PV = 56 × 5/14 = 20, AC = 3 × 5 = 15, SPI = 2,05. (Otázka 18 z testu.)'],
+['Výpočty','Stejná aktivita „A“ (56 čld, 2 týdny, kontrola po 5 dnech, pracují 3, zbývá 15 čld). Správné tvrzení:',['EAC = 21 čld, realizace bude o 35 čld levnější','PV = 15 čld, v souladu s plánem','EACT = 1,43 týdne (10 dní), o 4 dny rychlejší','CPI = 0,87, méně efektivní vynakládání prostředků'],'CPI = 41/15 ≈ 2,73 → EAC = 56/2,73 ≈ 20,5 → 21 čld; 56 − 21 = 35. (Otázka 19 z testu.)'],
+['Výpočty','Příkop 1500 m, 5 pracovníků, 5 dní, lineární průběh. Kontrola po 3. dni: 1. den 1 pracovník, 2. den 2 pracovníci, 3. den podle plánu (5). Vykopali 700 m. Správné tvrzení:',['EV = 12 čld (po zaokrouhlení)','AC = 15 čld','BAC = 15 čld','PV = 700 m'],'BAC = 25 čld, 1500/25 = 60 m/čld, EV = 700/60 ≈ 11,7 ≈ 12. AC = 1+2+5 = 8, PV = 15 čld (900 m). (Otázka 20 z testu.)'],
+['Výpočty','Gantt: X-projekt trvá 10 dní, úkol A (24 čld, 6 dní) běží ve dnech 2–7. Kontrola v polovině projektu (po 5. dni). Zuzana hlásí, že zbývá 12 čld, na úkolu pracují 3 lidé. PV, AC, EV úkolu A?',['PV = 16, AC = 12, EV = 12 čld','PV = 12, AC = 12, EV = 12 čld','PV = 16, AC = 12, EV = 9 čld','PV = 12, AC = 16, EV = 16 čld'],'Úkol běží od 2. dne, do kontroly tedy 4 dny: PV = 24 × 4/6 = 16. AC = 3 × 4 = 12. EV = 24 − 12 = 12. (Otázka 17 z testu.)'],
+['Výpočty','Kolik metrů připadá na 1 čld u příkopu 1500 m, který kope 5 pracovníků 5 dní?',['60 m','300 m','100 m','75 m'],'BAC = 5 × 5 = 25 čld, 1500 ÷ 25 = 60 m.'],
+['Výpočty','1. den pracoval 1 člověk, 2. den 2 lidé, 3. den 5 lidí. Jaké je AC?',['8 čld','15 čld','3 čld','5 čld'],'Při různém počtu lidí sčítáme den po dni: 1 + 2 + 5.'],
+['Výpočty','Úkol je naplánován na 2 týdny. Kolik dní dosadíš jako celkovou délku?',['14 dní (týden = 7 dní)','10 dní','2 dny','5 dní'],'Takhle se to počítalo v testu (viz poznámky). Kdyby zadání výslovně mluvilo o pracovních dnech, řiď se zadáním.'],
+['Výpočty','Úkol 40 čld, 10 dní. Kontrola po 4 dnech, pracují 2 lidé, hotovo je 50 %. Správné tvrzení:',['SPI = 1,25, úkol je v předstihu','PV = 20 čld','CPI = 0,4','EV = 16 čld'],'PV = 40 × 4/10 = 16, AC = 8, EV = 20. SPI = 20/16 = 1,25, CPI = 2,5.'],
+['Výpočty','Úkol 60 čld, 3 týdny. Kontrola po 7 dnech, pracují 4 lidé, hotová je čtvrtina. Správné tvrzení:',['CPI ≈ 0,54, úkol je dražší, než bylo plánováno','SPI ≈ 1,33, úkol je v předstihu','EV = 20 čld','PV = 28 čld'],'21 dní. PV = 60 × 7/21 = 20, AC = 28, EV = 15. CPI = 15/28 ≈ 0,54, SPI = 0,75.'],
+['Výpočty','Příkop 1200 m, 4 pracovníci, 6 dní. Kontrola po 2. dni: 1. den 4 lidé, 2. den 3 lidé, vykopáno 300 m. Správné tvrzení:',['EV = 6 čld, úkol je zpožděný','AC = 8 čld','BAC = 6 čld','PV = 300 m'],'BAC = 24, 50 m/čld. PV = 8 čld (400 m), AC = 7, EV = 300/50 = 6. EV < PV → zpoždění.'],
+['Výpočty','Úkol B (48 čld, 8 dní) běží ve dnech 3–10. Kontrola po 5. dni projektu. Jaké je PV úkolu B?',['18 čld','30 čld','24 čld','48 čld'],'Od 3. do 5. dne = 3 dny: 48 × 3/8 = 18.'],
+['Výpočty','BAC = 100 čld, CPI = 1,25. Kolik je EAC?',['80 čld','125 čld','100 čld','98,75 čld'],'100 ÷ 1,25 = 80. Levnější než plán.'],
+['Výpočty','Plánovaná délka 20 dní, SPI = 0,8. Kolik je EACt?',['25 dní','16 dní','20,8 dne','24 dní'],'20 ÷ 0,8 = 25. Potrvá déle.'],
+['Výpočty','Úkol 80 čld, 20 dní. Kontrola po 10. dni, pracují 3 lidé, hotovo 40 %. Správné tvrzení:',['PV = 40, AC = 30, EV = 32 čld','PV = 32, AC = 30, EV = 40 čld','PV = 40, AC = 10, EV = 32 čld','PV = 20, AC = 30, EV = 40 čld'],'PV = 80 × 10/20 = 40, AC = 3 × 10 = 30, EV = 80 × 40/100 = 32.'],
+['Dotace','Cílem jednání hodnotící komise (příp. nezávislých hodnotitelů) na úrovni schvalovacího procesu operačních programů je:',['Vyhodnotit kvalitu projektů vzhledem k naplňování věcných cílů programu a u kolové výzvy umožnit též srovnání projektů podle kvality','V průběhu schvalování provést u každého projektu ex ante kontrolu','Vybrat transparentně na základě věcného hodnocení projekty, které přispějí k věcným a finančním cílům programu','Zejména posoudit základní věcné a administrativní požadavky kladené na žádost'],'Hodnotitelé a hodnotící komise dělají věcné hodnocení. Výběr dělá výběrová komise, formální kontrolu řídicí orgán. (Otázka 12 z testu, ověřeno v metodikách OP.)'],
+['Dotace','Formální hodnocení žádosti o podporu spočívá zejména v:',['Posouzení základních věcných a administrativních požadavků kladených na žádost','Srovnání projektů podle kvality','Hodnocení přínosů po skončení projektu','Sestavení týmu'],'Formální kontrola je první síto.'],
+['Dotace','Kolová výzva znamená, že:',['Projekty spolu soutěží a porovnávají se podle kvality','Žádost lze podat kdykoli a hodnotí se průběžně','Peníze dostane každý žadatel','Výzva se opakuje každý rok'],'Kolo = soutěž projektů mezi sebou.']
+];
+
+/* ---------- KARTIČKY ---------- */
+const F=[['Projekt','Jedinečná, časově ohraničená akce s omezenými zdroji, která vytváří produkt, službu nebo změnu.'],['Trojimperativ','Výsledky (CO) – čas (KDY) – zdroje (ZA KOLIK).'],['Cíl projektu','Stav, do kterého se chceme realizací projektu dostat. Odpovídá za něj PM a tým.'],['SMART','Specifický, Měřitelný, Akceptovaný, Realistický, Termínovaný.'],['PEST','Politické, Ekonomické, Sociální, Technologické faktory (vnější okolí).'],['SWOT','Silné a slabé stránky (vnitřní) + Příležitosti a hrozby (vnější).'],['Předprojektová fáze','Záměr, studie příležitosti, studie proveditelnosti.'],['Projektová fáze','Zahájení → plánování → realizace a monitoring → ukončení.'],['Poprojektová fáze','Hodnocení přínosů a udržitelnosti.'],['Zakládací listina','Hlavní výstup zahajovací fáze. Obsahuje cíl projektu a základní kritéria: finance, čas, zdroje.'],['Plán řízení projektu','Dokument, jak je projekt plánován a jak má být realizace organizována, vykonávána a kontrolována. Proč, co, kdo, kdy.'],['WBS','Hierarchický rozpad cíle na výstupy a pracovní balíky.'],['Milník','Kontrolní bod v harmonogramu, nemá délku trvání.'],['Řídící výbor','Schvaluje významné změny projektu.'],['Řízení změn','Probíhá průběžně během realizace.'],['Výstup projektu','Produkt, služba nebo změna vzniklá realizací.'],['Forming','Formování, lidé se poznávají.'],['Storming','Konflikty.'],['Norming','Vznik pravidel a lepší spolupráce.'],['Performing','Výkon.'],['Adjourning','Rozpuštění, ukončení týmu.'],['Belbin','Týmy ze stejných typů nebývají úspěšné. Optimum 7 ± 2.'],['Myslitelé','Inovátor, specialista, pozorovatel.'],['Hybatelé','Formovač, realizátor, dotahovač.'],['Pečovatelé','Stmelovač, hledač zdrojů, koordinátor.'],['čld','Člověkoden, jednotka nákladu: práce 1 člověka za 1 den.'],['BAC','Celkový plánovaný rozpočet (všechny čld).'],['PV','Plánovaná hodnota: kolik jsme měli udělat. BAC × dny do kontroly ÷ délka.'],['AC','Skutečné náklady: lidi × dny (různý počet lidí → sčítat).'],['EV','Vytvořená hodnota: BAC − zbývá, BAC × zlomek, BAC × % ÷ 100.'],['SPI','EV ÷ PV, časový index. Menší než 1 = zpožděný.'],['CPI','EV ÷ AC, nákladový index. Menší než 1 = dražší.'],['EAC','BAC ÷ CPI, předpověď celkových nákladů.'],['EACt','Plánovaná délka ÷ SPI, předpověď doby trvání.'],['Hodnotící komise','Věcné hodnocení: kvalita projektů vůči věcným cílům programu, u kolové výzvy srovnání.'],['Kolová výzva','Projekty soutěží mezi sebou podle kvality.']];
+
+/* ---------- NAVIGACE ---------- */
+let tab='home';
+try{tab=localStorage.getItem('zpr1tab')||'home'}catch(e){}
+const show=t=>{tab=t;document.querySelectorAll('main section').forEach(s=>s.classList.toggle('on',s.id===t));document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.t===t));try{localStorage.setItem('zpr1tab',t)}catch(e){}if(t==='learn')renderLessons();if(t==='quiz'&&!QS)renderModes();if(t==='flash'&&!FS)startFlash();window.scrollTo({top:0})};
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
+
+/* ---------- MAPA + POKROK ---------- */
+const MAP=[['learn','Lekce 1–4','Projekt, SMART, SWOT, životní cyklus','projekt cile analyzy cyklus'],['learn','Lekce 5–6','Plánování, řídící výbor, Tuckman, Belbin','plan tym'],['quiz','Teorie v testu','Rychlovka 10 otázek z teorie',''],['learn','Lekce 7: EVM','Vzorce, které dávají 8 bodů',' evm'],['calc','Vzorové příklady','4 typy příkladů z testu krok za krokem',''],['calc','Generátor','Trénuj, dokud 3× za sebou nedáš vše správně',''],['learn','Lekce 8: dotace','Hodnotící komise a výzvy','dotace'],['quiz','Ostrý test','21 otázek jako na zápočtu','']];
+function stats(){const n=Object.keys(S.done).length;$('#sxp').textContent=S.xp;$('#sles').textContent=n+'/'+L.length;$('#swr').textContent=S.wrong.length;
+const seen=Object.keys(S.seen).length,okQ=Object.values(S.seen).filter(v=>v).length;
+const p=Math.min(100,Math.round(n/L.length*40+okQ/Q.length*45+Math.min(S.genOk||0,5)*3));
+$('#mbar').style.width=p+'%';$('#mtxt').textContent='Připravenost '+p+' %';
+$('#map').innerHTML=MAP.map((m,i)=>{const ids=m[3].trim().split(' ').filter(Boolean);const d=ids.length&&ids.every(x=>S.done[x]);return `<button class="stop${d?' done':''}" data-go="${m[0]}" data-l="${ids[0]||''}"><span class="n">${d?'✓':i+1}</span><h3>${m[1]}</h3><p>${m[2]}</p></button>`}).join('')}
+$('#map').addEventListener('click',e=>{const b=e.target.closest('.stop');if(!b)return;show(b.dataset.go);if(b.dataset.l)openLesson(L.findIndex(x=>x.id===b.dataset.l))});
+
+/* ---------- LEKCE UI ---------- */
+let LS=null;
+function renderLessons(){if(LS)return drawLesson();$('#lview').innerHTML=`<div class="lgrid">${L.map((l,i)=>`<button class="stop${S.done[l.id]?' done':''}" data-i="${i}"><span class="n">${S.done[l.id]?'✓':i+1}</span><h3>${l.t}</h3><p>${l.cards.length} kartiček · asi ${l.min} min</p></button>`).join('')}</div>`}
+function openLesson(i){if(i<0)return;LS={i,c:0,ans:null};drawLesson()}
+function drawLesson(){const l=L[LS.i],n=l.cards.length+1,c=LS.c;
+let body;if(c<l.cards.length)body=l.cards[c];else{const [q,a,e]=l.check;LS.order=LS.order||shuffle(a.map((t,k)=>k));body=`<h3>Kontrolní otázka</h3><p class="q">${q}</p><div class="opts">${LS.order.map((k,j)=>`<button data-k="${k}" class="${LS.ans==null?'':(k===0?'ok':(k===LS.ans?'bad':''))}"><b>${j+1}</b>${a[k]}</button>`).join('')}</div>${LS.ans==null?'':`<div class="expl${LS.ans===0?'':' no'}">${LS.ans===0?'<b>Správně! +20 bodů.</b> ':'<b>Skoro.</b> '}${e}</div>`}`}
+$('#lview').innerHTML=`<div class="viewer"><div class="dots">${Array.from({length:n},(_,k)=>`<i class="${k<=c?'on':''}"></i>`).join('')}</div><p style="color:var(--mut);margin:0 0 6px">${l.t} · ${c+1}/${n}</p><div class="card">${body}</div><div class="row"><button class="ghost" id="lback">${c?'← Zpět':'← Seznam lekcí'}</button>${c<l.cards.length?'<button class="pri" id="lnext">Dál →</button>':(LS.ans!=null?'<button class="pri" id="lend">Hotovo, další lekce →</button>':'')}</div></div>`}
+$('#lview').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.i!=null)return openLesson(+b.dataset.i);
+if(b.id==='lback'){if(LS.c)LS.c--;else LS=null;return renderLessons()}
+if(b.id==='lnext'){LS.c++;return drawLesson()}
+if(b.id==='lend'){const nx=LS.i+1;LS=null;if(nx<L.length)openLesson(nx);else renderLessons();return}
+if(b.dataset.k!=null&&LS.ans==null){LS.ans=+b.dataset.k;if(LS.ans===0){if(!S.done[L[LS.i].id]){S.done[L[LS.i].id]=1;addXP(20);toast('Lekce hotová! +20 bodů')}}else{LS.order=null}drawLesson();if(LS.ans!==0)setTimeout(()=>{},0)}});
+
+/* ---------- VZOROVÉ PŘÍKLADY ---------- */
+const g=(row,start,len)=>`<span>${row}</span>`+Array.from({length:10},(_,k)=>`<span class="${k+1>=start&&k+1<start+len?'f':''}${k===4?' c':''}"></span>`).join('');
+const EX=[
+{t:'Činnost A (test, ot. 18–19)',z:`<p>Aktivita „A“ je naplánována na <b>2 týdny</b> s celkovou pracností <b>56 čld</b>, lineární nárůst. Kontrola <b>po 5 dnech</b> realizace. Hlášení: <i>„Na úkolu pracujeme <b>tři</b> až doteď. Do konce potřebujeme už jen asi <b>15 čld</b>.“</i></p>`,s:[
+['Vypiš si data','BAC = 56 čld · délka = 2 týdny = <mark>14 dní</mark> · kontrola = 5. den · lidé = 3 · zbývá 15 čld'],
+['PV, kolik jsme měli udělat','<span class="pv">PV</span> = 56 × 5 ÷ 14 = <b>20 čld</b>'],
+['AC, kolik nás to stálo','<span class="ac">AC</span> = 3 lidi × 5 dní = <b>15 čld</b>'],
+['EV, co je hotové','<span class="ev">EV</span> = 56 − 15 = <b>41 čld</b>, takže <mark>ot. 18: správně je EV = 41</mark>'],
+['Indexy','SPI = 41 ÷ 20 = <b>2,05</b> (v předstihu) · CPI = 41 ÷ 15 = <b>2,73</b> (levnější)'],
+['Předpovědi','EAC = 56 ÷ 2,73 ≈ 20,5 → <b>21 čld</b>, tedy o 56 − 21 = <b>35 čld levnější</b>, takže <mark>ot. 19: správně je EAC = 21</mark><br>EACt = 14 ÷ 2,05 ≈ 6,8 dne (≈ 1 týden), proto možnost „1,43 týdne“ neplatí'],
+['Proč ostatní možnosti nesedí','PV = 15 ✘ (je 20) · EAC = 30 ✘ · SPI = 1,33 ✘ · CPI = 0,87 ✘ (je 2,73, a CPI > 1 znamená efektivní, ne „méně efektivní“)']]},
+{t:'Příkop (test, ot. 20)',z:`<p>Máte vykopat <b>1500 m</b> dlouhý příkop. Kopat bude <b>5 pracovníků</b> po <b>5 dní</b>, lineární průběh. Kontrola ve <b>3. dni</b>. Hlášení: 1. den pracoval jen 1 pracovník, 2. den přišel na pomoc další (tedy 2), 3. den kopali podle plánu (5). Vykopali <b>700 m</b>.</p>`,s:[
+['BAC: celkové čld','<span class="bac">BAC</span> = 5 pracovníků × 5 dní = <b>25 čld</b>'],
+['Kolik metrů na 1 čld','1500 m ÷ 25 čld = <b>60 m na 1 čld</b>'],
+['PV','<span class="pv">PV</span> = 25 × 3 ÷ 5 = <b>15 čld</b> (to je 900 m). Proto „PV = 700 m“ ✘'],
+['AC: různý počet lidí, sčítáme','<span class="ac">AC</span> = 1 + 2 + 5 = <b>8 čld</b>. Proto „AC = 15“ ✘'],
+['EV: metry převedeme na čld','<span class="ev">EV</span> = 700 ÷ 60 = 11,67 ≈ <b>12 čld</b>, takže <mark>správně je EV = 12</mark>'],
+['Indexy a předpovědi','SPI = 11,67 ÷ 15 = 0,78 (zpožděný) · CPI = 11,67 ÷ 8 = 1,46 (levnější)<br>EAC = 25 ÷ 1,46 ≈ 17,1 čld · EACt = 5 ÷ 0,78 ≈ 6,4 dne']]},
+{t:'Gantt (test, ot. 17)',z:`<p>X-projekt trvá 10 dní a vy kontrolujete <b>v polovině (po 5. dni)</b>. Úkol A má <b>24 čld</b> a <b>6 dní</b>. Zuzana hlásí, že potřebují <b>už jen asi 12 čld</b>. Červený rámeček = den kontroly.</p><div class="gantt"><span class="h">den</span>${Array.from({length:10},(_,k)=>`<span class="h">${k+1}</span>`).join('')}${g('Úkol A',2,6)}${g('Úkol B',3,8)}${g('Úkol C',1,5)}</div>`,s:[
+['Kolik dní úkol A do kontroly běží?','Začíná <b>2. den</b>, kontrola je po 5. dni → dny 2, 3, 4, 5 = <mark>4 dny</mark> (ne 5!)'],
+['PV','<span class="pv">PV</span> = 24 × 4 ÷ 6 = <b>16 čld</b>'],
+['EV','<span class="ev">EV</span> = 24 − 12 = <b>12 čld</b>'],
+['AC','<span class="ac">AC</span> = lidi × 4 dny. Konec hlášení je na fotce useknutý, ale všechny možnosti s PV = 16 mají AC = 12, tedy 3 lidi × 4 dny = <b>12 čld</b>'],
+['Výsledek','<mark>PV = 16, AC = 12, EV = 12</mark> · SPI = 0,75 (zpoždění) · CPI = 1 (podle rozpočtu)'],
+['Bonus: úkoly B a C','B (48 čld, 8 dní, dny 3–10): do kontroly 3 dny → PV = 48 × 3/8 = 18 čld<br>C (10 čld, 5 dní, dny 1–5): celý → PV = 10 čld']]},
+{t:'Procenta a zlomky',z:`<p>Oprava chodníku: <b>80 čld</b>, <b>20 dní</b>. Kontrola po <b>10. dni</b>, pracují <b>3 lidé</b>. Vedoucí hlásí: <i>„Máme hotovo 40 %.“</i></p>`,s:[
+['PV','<span class="pv">PV</span> = 80 × 10 ÷ 20 = <b>40 čld</b>'],
+['AC','<span class="ac">AC</span> = 3 × 10 = <b>30 čld</b>'],
+['EV z procent','<span class="ev">EV</span> = 80 × 40 ÷ 100 = <b>32 čld</b><br>(kdyby hlásil „máme hotovou čtvrtinu“, je to EV = 80 × ¼ = 20)'],
+['Indexy','SPI = 32 ÷ 40 = <b>0,8</b> (zpožděný) · CPI = 32 ÷ 30 = <b>1,07</b> (levnější)'],
+['Předpovědi','EAC = 80 ÷ 1,07 = <b>75 čld</b> (levnější) · EACt = 20 ÷ 0,8 = <b>25 dní</b> (potrvá déle)']]}
+];
+let EXI=0,EXS=0;
+function drawEx(){$('#extabs').innerHTML=EX.map((x,i)=>`<button aria-pressed="${i===EXI}" data-i="${i}">${x.t}</button>`).join('');const x=EX[EXI];
+$('#exview').innerHTML=`<div class="zad">${x.z}</div>${x.s.slice(0,EXS).map(s=>`<div class="step"><b class="k">${s[0]}</b>${s[1]}</div>`).join('')}<div class="row">${EXS<x.s.length?`<button class="pri" id="exn">Ukaž krok ${EXS+1} z ${x.s.length}</button><span style="color:var(--mut)">Nejdřív si to zkus spočítat sama.</span>`:`<button id="exr">Znovu od začátku</button>${EXI<EX.length-1?'<button class="pri" id="exx">Další příklad →</button>':''}`}</div>`}
+$('#extabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){EXI=+b.dataset.i;EXS=0;drawEx()}});
+$('#exview').addEventListener('click',e=>{const id=e.target.id;if(id==='exn')EXS++;if(id==='exr')EXS=0;if(id==='exx'){EXI++;EXS=0}if(id==='exn'||id==='exr'||id==='exx'){drawEx();if(id==='exn'&&EXS===EX[EXI].s.length)addXP(10)}});
+
+/* ---------- GENERÁTOR ---------- */
+const FR=[[1/4,'čtvrtinu'],[1/3,'třetinu'],[1/2,'polovinu'],[2/3,'dvě třetiny'],[3/4,'tři čtvrtiny']];
+let P=null;
+function genProb(){const typ=pick(['zbyva','proc','zlomek','prikop','zbyva']);let o={};
+if(typ==='prikop'){const L=pick([1000,1200,1500,1800,2000]),n=rnd(4,6),D=rnd(4,6),k=rnd(2,D-1),days=Array.from({length:k},()=>rnd(1,n));const BAC=n*D,mp=L/BAC;const PVm=L*k/D;const dug=Math.max(50,Math.round(PVm*(0.5+Math.random()*0.6)/50)*50);
+const ac=days.reduce((a,b)=>a+b,0);o={text:`Příkop <b>${L} m</b>. Plán: <b>${n} pracovníků</b> po <b>${D} dní</b>, lineární průběh. Kontrola po <b>${k}. dni</b>. Hlášení: ${days.map((d,i)=>`${i+1}. den ${d} ${d===1?'pracovník':d<5?'pracovníci':'pracovníků'}`).join(', ')}. Vykopali <b>${dug} m</b>.`,BAC,D,PV:BAC*k/D,AC:ac,EV:dug/mp,how:[`BAC = ${n} × ${D} = ${BAC} čld; na 1 čld připadá ${fmt(L)} ÷ ${BAC} = ${fmt(mp)} m`,`PV = ${BAC} × ${k} ÷ ${D} = ${fmt(BAC*k/D)} čld`,`AC = ${days.join(' + ')} = ${ac} čld`,`EV = ${dug} ÷ ${fmt(mp)} = ${fmt(dug/mp)} čld`]}}
+else{const BAC=pick([40,48,56,60,70,72,80,84,90,96,100]);const wk=Math.random()<.5;const D=wk?pick([14,21]):pick([10,12,15,20]);const fr0=typ==='proc'?pick([20,25,30,35,40,45,50,60,70])/100:typ==='zlomek'?pick(FR):null;const ff=fr0==null?0.3+Math.random()*0.5:(Array.isArray(fr0)?fr0[0]:fr0);const k=Math.min(D-1,Math.max(2,Math.round(D*ff*(0.75+Math.random()*0.5)))),w=rnd(2,5),AC=w*k;const dl=wk?`<b>${D/7} týdny</b>`:`<b>${D} dní</b>`;const base=`Úkol má pracnost <b>${BAC} čld</b> a je naplánován na ${dl}, lineární nárůst. Kontrola po <b>${k} dnech</b>. Hlášení: <i>„Pracujeme na tom <b>${w}</b> od začátku. `;
+let EV,how3,rep;
+if(typ==='zbyva'){const r=Math.max(1,Math.min(BAC-1,BAC-Math.round(BAC*k/D*(0.6+Math.random()*0.8))));EV=BAC-r;rep=`Do konce potřebujeme ještě asi <b>${r} čld</b>.“</i>`;how3=`EV = ${BAC} − ${r} = ${EV} čld`}
+else if(typ==='proc'){const p=Math.round(fr0*100);EV=BAC*p/100;rep=`Máme hotovo <b>${p} %</b>.“</i>`;how3=`EV = ${BAC} × ${p} ÷ 100 = ${fmt(EV)} čld`}
+else{const f=fr0;EV=BAC*f[0];rep=`Máme hotovou <b>${f[1]}</b>.“</i>`;how3=`EV = ${BAC} × ${f[1]} = ${fmt(EV)} čld`}
+o={text:base+rep,BAC,D,PV:BAC*k/D,AC,EV,how:[`Délka = ${D} dní${wk?' (1 týden = 7 dní)':''}, BAC = ${BAC} čld`,`PV = ${BAC} × ${k} ÷ ${D} = ${fmt(BAC*k/D)} čld`,`AC = ${w} × ${k} = ${AC} čld`,how3]}}
+o.SPI=o.EV/o.PV;o.CPI=o.EV/o.AC;o.EAC=o.BAC/o.CPI;o.EACt=o.D/o.SPI;return o}
+const GF=[['PV','PV (čld)'],['AC','AC (čld)'],['EV','EV (čld)'],['SPI','SPI'],['CPI','CPI'],['EAC','EAC (čld)'],['EACt','EACt (dny)']];
+function drawGen(){$('#gtext').innerHTML=P.text;$('#gfields').innerHTML=GF.map(f=>`<label>${f[1]}<input id="g_${f[0]}" inputmode="decimal" autocomplete="off"></label>`).join('');$('#gout').innerHTML=''}
+function solText(){const v=(x)=>x>1.0049?'nad 1':x<0.995?'pod 1':'rovno 1';return `<div class="step"><b class="k">Řešení</b>${P.how.join('<br>')}<br>SPI = ${fmt(P.EV)} ÷ ${fmt(P.PV)} = <b>${fmt(P.SPI)}</b> → ${P.SPI>1.0049?'v předstihu':P.SPI<0.995?'zpožděný':'podle plánu'}<br>CPI = ${fmt(P.EV)} ÷ ${fmt(P.AC)} = <b>${fmt(P.CPI)}</b> → ${P.CPI>1.0049?'levnější':P.CPI<0.995?'dražší':'podle rozpočtu'}<br>EAC = ${fmt(P.BAC)} ÷ ${fmt(P.CPI)} = <b>${fmt(P.EAC)} čld</b><br>EACt = ${P.D} ÷ ${fmt(P.SPI)} = <b>${fmt(P.EACt)} dne</b></div>`}
+$('#gchk').addEventListener('click',()=>{let ok=0,fill=0;GF.forEach(([k])=>{const el=$('#g_'+k),s=el.value.trim().replace(',','.');el.className='';if(!s)return;fill++;const x=parseFloat(s),t=P[k];const tol=['SPI','CPI'].includes(k)?Math.max(0.015,Math.abs(t)*0.01):Math.max(0.6,Math.abs(t)*0.02);const good=Math.abs(x-t)<=tol;el.className=good?'ok':'bad';if(good)ok++});
+$('#gout').innerHTML=`<p class="big">${ok} / 7 správně${ok===7?'. Perfektní!':''}</p>`;if(ok===7&&!P.scored){P.scored=1;S.genOk=(S.genOk||0)+1;addXP(25);toast('Celý příklad správně! +25 bodů')}else if(fill<7)$('#gout').innerHTML+='<p>Doplň i zbylá políčka, nebo se podívej na řešení.</p>'});
+$('#gsol').addEventListener('click',()=>{$('#gout').innerHTML=solText()});
+$('#gnew').addEventListener('click',()=>{P=genProb();drawGen()});
+
+/* ---------- TEST ---------- */
+let QS=null;
+const MODES=[['quick','Rychlovka','10 náhodných otázek, asi 5 minut'],['theory','Jen teorie','15 otázek bez počítání'],['calc','Jen výpočty','Všechny příkladové otázky'],['exam','Ostrý test','21 otázek: 17 teorie + 4 výpočty'],['wrong','Opravna','Jen otázky, které ti nešly'],['all','Celá banka','Všech '+Q.length+' otázek']];
+function renderModes(){QS=null;$('#qview').innerHTML=`<p>Vyber si, kolik toho dnes zvládneš. Otázky i odpovědi se pokaždé zamíchají.</p><div class="modes">${MODES.map(m=>`<button data-m="${m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join('')}</div>`}
+function startQuiz(m){const ids=Q.map((_,i)=>i),th=ids.filter(i=>Q[i][0]!=='Výpočty'),ca=ids.filter(i=>Q[i][0]==='Výpočty');let list;
+if(m==='quick')list=shuffle(ids).slice(0,10);else if(m==='theory')list=shuffle(th).slice(0,15);else if(m==='calc')list=shuffle(ca);else if(m==='exam')list=shuffle(th).slice(0,17).concat(shuffle(ca).slice(0,4));else if(m==='wrong')list=shuffle(S.wrong.filter(i=>Q[i]));else list=shuffle(ids);
+if(!list.length){toast('Opravna je prázdná. Zatím žádné chyby!');return}
+QS={m,list,i:0,sc:0,ans:null,ord:null,miss:[]};drawQ()}
+function drawQ(){const id=QS.list[QS.i],[tp,q,a,e]=Q[id];if(!QS.ord)QS.ord=shuffle(a.map((_,k)=>k));const done=QS.ans!=null;
+$('#qview').innerHTML=`<div class="viewer"><div class="dots">${QS.list.map((_,k)=>`<i class="${k<=QS.i?'on':''}"></i>`).join('')}</div><div class="qhead"><span class="chip">${tp}</span><span>Otázka ${QS.i+1} / ${QS.list.length} · skóre ${QS.sc}</span></div><p class="q">${q}</p><div class="opts">${QS.ord.map((k,j)=>`<button data-k="${k}" class="${done?(k===0?'ok':k===QS.ans?'bad':''):''}"><b>${'ABCD'[j]}</b>${a[k]}</button>`).join('')}</div>${done?`<div class="expl${QS.ans===0?'':' no'}"><b>${QS.ans===0?pick(['Přesně tak!','Správně!','Jo, sedí to!','Výborně!']):QS.ans===-1?'Přeskočeno. Správná odpověď je zelená.':'Tentokrát ne, ale teď už to víš.'}</b> ${e}</div>`:''}<div class="row">${done?`<button class="pri" id="qn">${QS.i<QS.list.length-1?'Další →':'Výsledek'}</button>`:'<button class="ghost" id="qs">Nevím (neodpovídat)</button>'}<button class="ghost" id="qq">Ukončit</button></div></div>`}
+function answer(k){const id=QS.list[QS.i];QS.ans=k;S.seen[id]=k===0;if(k===0){QS.sc++;addXP(5);S.wrong=S.wrong.filter(x=>x!==id)}else{QS.miss.push(id);if(!S.wrong.includes(id))S.wrong.push(id)}save();drawQ()}
+function nextQ(){if(QS.i<QS.list.length-1){QS.i++;QS.ans=null;QS.ord=null;drawQ();return}
+const p=Math.round(QS.sc/QS.list.length*100);const msg=p>=90?'Tohle je na zápočet úplně v pohodě!':p>=70?'Super, skoro tam. Projdi si Opravnu.':p>=50?'Dobrý základ. Ještě jedno kolo a bude to.':'V pohodě, učíme se. Mrkni na lekce a zkus to znovu.';
+$('#qview').innerHTML=`<div class="viewer"><p class="big">${QS.sc} / ${QS.list.length} správně (${p} %)</p><p>${msg}</p>${QS.miss.length?`<p>Tyhle si zopakuj:</p><ul>${QS.miss.map(i=>`<li>${Q[i][1]} → <b>${Q[i][2][0]}</b></li>`).join('')}</ul>`:''}<div class="row"><button class="pri" data-m="${QS.m}">Ještě jednou</button><button data-m="wrong">Opravna</button><button class="ghost" id="qq">Jiný režim</button></div></div>`;if(p>=90)addXP(20);QS.end=1}
+$('#qview').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.m)return startQuiz(b.dataset.m);if(b.id==='qq')return renderModes();if(b.id==='qn')return nextQ();if(b.id==='qs'&&QS.ans==null)return answer(-1);if(b.dataset.k!=null&&QS&&QS.ans==null)answer(+b.dataset.k)});
+addEventListener('keydown',e=>{if(tab!=='quiz'||!QS||QS.end||e.target.tagName==='INPUT')return;if(QS.ans==null&&'1234'.includes(e.key)&&e.key){const k=QS.ord[+e.key-1];if(k!=null)answer(k)}else if(QS.ans!=null&&e.key==='Enter'){e.preventDefault();nextQ()}});
+
+/* ---------- KARTIČKY ---------- */
+let FS=null;
+function startFlash(){FS={d:shuffle(F.map((_,i)=>i)),flip:0,known:0};drawF()}
+function drawF(){if(!FS.d.length){$('#fview').innerHTML=`<div class="viewer"><p class="big">Celý balíček umíš! 🎉</p><button class="pri" id="fr">Zamíchat znovu</button></div>`;return}const [t,d]=F[FS.d[0]];
+$('#fview').innerHTML=`<p style="text-align:center;color:var(--mut)">Zbývá ${FS.d.length} · umíš ${FS.known}</p><div class="fc"><button class="face${FS.flip?' back':''}" id="ff">${FS.flip?d:t}</button></div><div class="row" style="justify-content:center">${FS.flip?'<button class="pri" id="fy">Umím ✓</button><button id="fn">Ještě ne ↻</button>':'<button class="ghost" id="ff2">Otočit</button>'}</div>`}
+$('#fview').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='ff'||id==='ff2')FS.flip=!FS.flip;else if(id==='fy'){FS.d.shift();FS.known++;FS.flip=0;addXP(1)}else if(id==='fn'){FS.d.push(FS.d.shift());FS.flip=0}else if(id==='fr')return startFlash();else return;drawF()});
+
+/* ---------- ČASOVAČ ---------- */
+let tEnd=0,tH=null;
+$('#tbtn').addEventListener('click',()=>{if(tH){clearInterval(tH);tH=null;$('#tbtn').textContent='Soustředění 15 min';return}tEnd=Date.now()+15*60000;tH=setInterval(()=>{const s=Math.max(0,Math.round((tEnd-Date.now())/1000));$('#tbtn').textContent=`⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} (stop)`;if(!s){clearInterval(tH);tH=null;$('#tbtn').textContent='Soustředění 15 min';toast('Hotovo! Dej si 5 minut pauzu: vstaň, napij se, protáhni se.')}},1000)});
+
+/* ---------- START ---------- */
+const start=d=>{if(d&&d.P)P=d.P;if(!P)P=genProb();drawGen();drawEx();stats();show(d&&d.tab||tab)};
+window.claude?.hot?.snapshot?.(()=>({P,tab}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:'){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}</script>
+</body>
+</html>
